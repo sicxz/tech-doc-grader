@@ -1,0 +1,81 @@
+# Program Learning Outcome (PLO) Mapping Configuration
+
+plo_categories:
+  - code: "PLO-1"
+    name: "Visual Vocabulary"
+    description: "Achieve fluency in the visual vocabulary of design"
+    competencies:
+      - name: "Apply Graphic Design Principles to Web Interfaces"
+        description: "Incorporate layout, typography, and color theory principles into web design projects"
+        evidence_sources:
+          - "visual_design.visual_fidelity"
+          - "css_analysis.has_google_fonts"
+          - "css_analysis.uses_css_variables"
+        weight: 0.4
+
+      - name: "Understand Web as Dynamic Platform"
+        description: "Recognize the web as a constantly evolving platform supporting interactive experiences"
+        evidence_sources:
+          - "mobile_responsive.layout_changes"
+          - "mobile_responsive.nav_transforms"
+          - "css_analysis.has_media_queries"
+        weight: 0.3
+
+      - name: "Design for Accessibility and Inclusivity"
+        description: "Apply best practices for accessible web experiences, including WCAG compliance"
+        evidence_sources:
+          - "html_structure.images_have_alt"
+          - "html_structure.heading_hierarchy_valid"
+          - "accessibility_result.violations"
+        weight: 0.3
+
+  - code: "PLO-2"
+    name: "Technical Skills"
+    description: "Demonstrate proficiency in technical skills relevant to design"
+    competencies:
+      - name: "Develop Proficiency in HTML and CSS"
+        description: "Write clean, standards-compliant HTML and CSS to create interactive, accessible web pages"
+        evidence_sources:
+          - "html_structure.*"
+          - "desktop_layout.*"
+          - "ai_analysis.code_quality_feedback"
+        weight: 0.4
+
+      - name: "Implement Responsive Design Principles"
+        description: "Apply responsive design techniques including media queries and Flexbox"
+        evidence_sources:
+          - "mobile_responsive.*"
+          - "desktop_layout.uses_flexbox"
+          - "css_analysis.flexbox_count"
+        weight: 0.35
+
+      - name: "Utilize Version Control and Web Technologies"
+        description: "Use GitHub for version control and demonstrate familiarity with deployment"
+        evidence_sources:
+          - "deployment.github_accessible"
+          - "deployment.site_is_live"
+        weight: 0.25
+
+# Course Philosophy Alignment
+course_philosophy:
+  - name: "Designer-Coder Duality"
+    description: "Balances visual design thinking with technical code structure"
+    evidence_sources:
+      - "visual_design.*"
+      - "html_structure.*"
+      - "ai_analysis.designer_coder_balance"
+
+  - name: "Brick-by-Brick Mastery"
+    description: "Demonstrates solid foundational skills built progressively"
+    evidence_sources:
+      - "html_structure.*"
+      - "desktop_layout.uses_flexbox"
+      - "mobile_responsive.has_media_query"
+
+# Rating thresholds (percentage of points earned in relevant categories)
+rating_thresholds:
+  exemplary: 0.90      # 90%+ = 5 stars
+  proficient: 0.75     # 75-89% = 4 stars
+  developing: 0.60     # 60-74% = 3 stars
+  beginning: 0.40      # 40-59% = 2 stars
+  not_demonstrated: 0  # <40% = 1 star
