@@ -4,11 +4,13 @@ An **assist-mode autograder** for evaluating student technical documentation web
 
 ## Features
 
+- **Web App UI** - Clean visual interface with drag-and-drop support
 - **URL-based grading** (primary) - Analyze live deployed sites using Playwright
 - **File upload support** (fallback) - Grade from ZIP files or directories
 - **Assist mode** - AI suggests scores; instructor makes final decisions
+- **Adjustable weights** - Customize rubric point distribution with sliders
 - **PLO mapping** - Automatic competency assessment aligned to course objectives
-- **Figma comparison** - Optional visual fidelity comparison against design mockups
+- **Figma comparison** - Drag-and-drop Figma screenshots for visual comparison
 - **Rich CLI** - Beautiful terminal output with detailed feedback
 
 ## Installation
@@ -26,6 +28,31 @@ playwright install chromium
 ```
 
 ## Quick Start
+
+### Web App (Recommended)
+
+The easiest way to use Tech Doc Grader is through the web interface:
+
+```bash
+# Launch the web app
+python run_app.py
+
+# Or use streamlit directly
+streamlit run src/tech_doc_grader/app/streamlit_app.py
+```
+
+Then open http://localhost:8501 in your browser.
+
+![Web App Screenshot](docs/screenshot.png)
+
+**Web App Features:**
+- Paste student URL and click "Grade"
+- Drag-and-drop Figma screenshots for comparison
+- Adjust rubric weights with sliders
+- Enter API key in sidebar (saved locally)
+- Download markdown report for Canvas
+
+### CLI Usage
 
 ```bash
 # Grade from a live URL
@@ -135,6 +162,8 @@ Results are mapped to course Program Learning Outcomes:
 
 ```
 src/tech_doc_grader/
+├── app/                # Streamlit web application
+│   └── streamlit_app.py
 ├── cli.py              # Rich CLI interface
 ├── grader.py           # Main orchestrator
 ├── models.py           # Pydantic data models
@@ -176,6 +205,7 @@ MIT
 Developed for the [Code & Design](https://code-and-design.org) curriculum.
 
 Built with:
+- [Streamlit](https://streamlit.io/) - Web application framework
 - [Playwright](https://playwright.dev/) - Browser automation
 - [Claude API](https://anthropic.com) - AI-powered feedback
 - [Rich](https://github.com/Textualize/rich) - Terminal formatting

@@ -1,9 +1,14 @@
 """Main grader orchestrator that coordinates all analysis components."""
 
 import asyncio
+import logging
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 from .models import (
     GradingResult,
@@ -70,13 +75,16 @@ class Grader:
         )
 
         # Fetch content
-        print(f"Fetching content from {url}...")
+        logger.info(f"Fetching content from {url}...")
+        start_time = time.time()
         content = await self.url_fetcher.fetch(url)
+        logger.debug(f"Fetch completed in {time.time() - start_time:.2f}s")
         result.screenshots = content.screenshots
         result.github_url = content.github_url
         result.errors.extend(content.errors)
 
         if not content.html_content:
+            logger.error("Failed to fetch HTML content")
             result.errors.append("Failed to fetch HTML content")
             return result
 
@@ -105,12 +113,13 @@ class Grader:
         )
 
         # Process files
-        print(f"Processing files from {file_path}...")
+        logger.info(f"Processing files from {file_path}...")
         content = self.file_handler.process(file_path)
         result.screenshots = content.screenshots
         result.errors.extend(content.errors)
 
         if not content.html_content:
+            logger.error("Failed to read HTML content from files")
             result.errors.append("Failed to read HTML content from files")
             return result
 
@@ -136,22 +145,31 @@ class Grader:
         figma_mobile: Path | None,
     ) -> GradingResult:
         """Run all analysis components."""
+        total_start = time.time()
+
         # HTML Analysis
-        print("Analyzing HTML structure...")
+        logger.info("Analyzing HTML structure...")
+        start = time.time()
         result.html_analysis = self.html_analyzer.analyze(content.html_content)
+        logger.debug(f"HTML analysis completed in {time.time() - start:.2f}s")
 
         # CSS Analysis
-        print("Analyzing CSS...")
+        logger.info("Analyzing CSS...")
+        start = time.time()
         result.css_analysis = self.css_analyzer.analyze(
             content.css_content, content.html_content
         )
+        logger.debug(f"CSS analysis completed in {time.time() - start:.2f}s")
 
         # Responsive Analysis
         if url:
-            print("Analyzing responsive design...")
+            logger.info("Analyzing responsive design...")
+            start = time.time()
             try:
                 result.responsive_analysis = await self.responsive_analyzer.analyze(url)
+                logger.debug(f"Responsive analysis completed in {time.time() - start:.2f}s")
             except Exception as e:
+                logger.error(f"Responsive analysis failed: {e}")
                 result.errors.append(f"Responsive analysis failed: {e}")
                 result.responsive_analysis = ResponsiveAnalysisResult()
         else:
@@ -161,18 +179,21 @@ class Grader:
             )
 
         # Accessibility Analysis
-        print("Checking accessibility...")
+        logger.info("Checking accessibility...")
+        start = time.time()
         if url:
             try:
                 result.accessibility_result = await self.accessibility_analyzer.analyze(url)
+                logger.debug(f"Accessibility analysis completed in {time.time() - start:.2f}s")
             except Exception as e:
+                logger.error(f"Accessibility analysis failed: {e}")
                 result.errors.append(f"Accessibility analysis failed: {e}")
                 result.accessibility_result = analyze_accessibility_html(content.html_content)
         else:
             result.accessibility_result = analyze_accessibility_html(content.html_content)
 
         # Case Study Analysis
-        print("Analyzing case study...")
+        logger.info("Analyzing case study...")
         if content.case_study_html:
             case_data = self.html_analyzer.analyze_case_study(content.case_study_html)
             result.case_study_result = CaseStudyResult(
@@ -187,7 +208,8 @@ class Grader:
 
         # AI Analysis
         if not self.skip_ai and self.anthropic_api_key:
-            print("Running AI analysis...")
+            logger.info("Running AI analysis...")
+            start = time.time()
             try:
                 ai_analyzer = AIAnalyzer(self.anthropic_api_key)
                 result.ai_analysis = ai_analyzer.analyze(
@@ -197,17 +219,19 @@ class Grader:
                     result.html_analysis,
                     result.css_analysis,
                 )
+                logger.debug(f"AI analysis completed in {time.time() - start:.2f}s")
             except Exception as e:
+                logger.error(f"AI analysis failed: {e}")
                 result.errors.append(f"AI analysis failed: {e}")
                 result.ai_analysis = AIAnalysisResult()
         else:
             if not self.anthropic_api_key:
-                print("Skipping AI analysis (no API key)")
+                logger.info("Skipping AI analysis (no API key)")
             result.ai_analysis = AIAnalysisResult()
 
         # Figma Comparison (if provided)
         if figma_desktop or figma_mobile:
-            print("Comparing to Figma designs...")
+            logger.info("Comparing to Figma designs...")
             desktop_student = next(
                 (s.path for s in result.screenshots if s.label == "desktop"), None
             )
@@ -228,7 +252,7 @@ class Grader:
                 result.figma_similarity_mobile = comparison["mobile"].get("similarity_score")
 
         # Map to Rubric
-        print("Mapping to rubric...")
+        logger.info("Mapping to rubric...")
         result.category_results = self.rubric_mapper.map_results(
             result.html_analysis,
             result.css_analysis,
@@ -245,12 +269,13 @@ class Grader:
         )
 
         # Map to PLOs
-        print("Mapping to PLOs...")
+        logger.info("Mapping to PLOs...")
         result.plo_categories = self.plo_mapper.map_results(
             result.category_results,
             result.ai_analysis,
         )
 
+        logger.info(f"Grading complete! Score: {result.total_points_suggested}/100 (took {time.time() - total_start:.2f}s)")
         return result
 
     def generate_report(self, result: GradingResult) -> str:

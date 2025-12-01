@@ -2,9 +2,31 @@
 # Total: 100 points
 
 categories:
+  - name: "HTML Code Quality"
+    code: "html_code_quality"
+    points: 7.5
+    description: "Code organization, nesting, naming conventions"
+    criteria:
+      - name: "HTML Structure"
+        points: 7.5
+        check: "html_organization"
+        description: "HTML structure is well-organized with proper nesting, consistent indentation, and clear naming"
+        ai_assisted: true
+
+  - name: "CSS Code Quality"
+    code: "css_code_quality"
+    points: 7.5
+    description: "CSS organization, selectors, styling consistency"
+    criteria:
+      - name: "CSS Structure"
+        points: 7.5
+        check: "css_organization"
+        description: "CSS is well-organized with clear selectors, consistent naming, and minimal redundancy"
+        ai_assisted: true
+
   - name: "HTML Structure"
     code: "html_structure"
-    points: 20
+    points: 19
     description: "Semantic tags, proper hierarchy, accessibility"
     criteria:
       - name: "Main Content Structure"
@@ -45,16 +67,16 @@ categories:
       - name: "Image Alt Text"
         points: 3
         check: "images_have_alt"
-        description: "All images have descriptive alt text"
+        description: "Images have descriptive alt text (5+ required for full points)"
 
       - name: "Heading Hierarchy"
-        points: 3
+        points: 2
         check: "heading_hierarchy_valid"
         description: "Headings follow proper hierarchy (no skipped levels)"
 
   - name: "Desktop Layout"
     code: "desktop_layout"
-    points: 25
+    points: 20
     description: "Sidebar + flexbox, matches design, decorative elements"
     criteria:
       - name: "Navbar Structure"
@@ -78,28 +100,28 @@ categories:
         description: "Navigation links scroll to correct sections"
 
       - name: "Sticky Navbar"
-        points: 3
+        points: 2
         check: "has_sticky_nav"
         description: "Navigation uses sticky or fixed positioning"
 
       - name: "Flexbox Usage"
-        points: 5
+        points: 4
         check: "uses_flexbox"
         description: "Layout uses Flexbox for structure"
 
       - name: "Decorative Elements"
         points: 5
         check: "has_decorative_elements"
-        description: "5+ elements positioned with position: absolute"
+        description: "Position at least 5 decorative elements (1 in each section) using position: absolute"
 
       - name: "Sidebar Layout"
-        points: 4
+        points: 1
         check: "has_sidebar_layout"
         description: "Desktop shows sidebar navigation layout"
 
   - name: "Mobile Responsive"
     code: "mobile_responsive"
-    points: 20
+    points: 18
     description: "Media query, stacked layout, functional nav"
     criteria:
       - name: "Media Query Present"
@@ -108,24 +130,24 @@ categories:
         description: "CSS includes media query at ~640px breakpoint"
 
       - name: "Layout Transforms"
-        points: 5
+        points: 3
         check: "layout_changes"
-        description: "Layout changes appropriately at mobile viewport"
+        description: "Layout adapts to viewport"
 
       - name: "Navigation Adapts"
         points: 4
         check: "nav_transforms"
-        description: "Sidebar converts to top/horizontal navigation"
+        description: "Navigation transforms on mobile (top nav, hamburger, or slide-out)"
 
       - name: "Content Stacks"
         points: 3
         check: "content_stacks"
-        description: "Content stacks in single column on mobile"
+        description: "Content stacks on mobile"
 
       - name: "Decorative Elements Handled"
         points: 3
         check: "decorative_handled"
-        description: "Decorative elements hidden or repositioned on mobile"
+        description: "Decorative elements handled on mobile"
 
   - name: "Visual Design"
     code: "visual_design"
@@ -135,17 +157,17 @@ categories:
       - name: "Google Fonts"
         points: 3
         check: "has_google_fonts"
-        description: "Implements Google Fonts as designed"
+        description: "Google Fonts implemented"
 
-      - name: "CSS Variables"
+      - name: "CSS Variables Present"
         points: 3
         check: "uses_css_variables"
-        description: "Uses CSS custom properties for colors/values"
+        description: "CSS Variables defined and used"
 
       - name: "Visual Fidelity"
         points: 9
         check: "visual_fidelity"
-        description: "Overall design matches Figma mockup"
+        description: "Good balance between design thinking and technical implementation"
         ai_assisted: true
 
   - name: "Case Study"
@@ -156,44 +178,43 @@ categories:
       - name: "Case Study Exists"
         points: 2
         check: "case_study_exists"
-        description: "case-study.html file exists and is accessible"
+        description: "Case study page found"
 
       - name: "Back Link"
         points: 1
         check: "has_back_link"
-        description: "Has 'Back to Guide' link to index.html"
+        description: "Back link present"
 
       - name: "Five Sections"
         points: 2
         check: "has_five_sections"
-        description: "Contains all 5 required reflection sections"
+        description: "5 reflection sections"
 
       - name: "Reflection Depth"
         points: 5
         check: "reflection_depth"
-        description: "Reflections show thoughtful analysis (2-3 paragraphs each)"
+        description: "Reflection consists of depth and breadth and is human-written"
         ai_assisted: true
 
   - name: "Deployment & Documentation"
     code: "deployment"
-    points: 10
-    description: "Live site, clean code, GitHub repo"
+    points: 3
+    description: "URL submitted, GitHub repo, screenshots"
     criteria:
       - name: "Live Site"
-        points: 4
+        points: 1
         check: "site_is_live"
-        description: "Site is deployed and accessible"
+        description: "URL submitted to Canvas - Site is deployed and accessible"
 
       - name: "GitHub Repository"
-        points: 3
+        points: 1
         check: "github_accessible"
-        description: "GitHub repository is public and linked"
+        description: "GitHub repo public and linked"
 
-      - name: "Clean Code"
-        points: 3
+      - name: "Screenshots"
+        points: 1
         check: "clean_code"
-        description: "Code is organized with comments, no console errors"
-        ai_assisted: true
+        description: "Screenshot of desktop view and mobile view provided"
 
 # Feedback templates for common issues
 feedback_templates:
