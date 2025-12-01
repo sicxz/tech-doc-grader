@@ -139,3 +139,40 @@ def test_missing_requirements(analyzer):
     assert result.has_media_queries is False
     assert "No Flexbox" in result.raw_issues[0]
     assert "No media queries" in result.raw_issues[1]
+
+
+def test_decorative_vs_nav_absolute_positioning(analyzer):
+    """Test that nav-related absolute positioning is not counted as decorative."""
+    css = """
+    /* Nav elements should NOT count as decorative */
+    .nav-dropdown { position: absolute; top: 100%; }
+    .menu-toggle { position: absolute; right: 10px; }
+    .hamburger { position: absolute; }
+    .sidebar-close { position: absolute; }
+    .modal-overlay { position: absolute; }
+
+    /* These SHOULD count as decorative */
+    .decorative-circle { position: absolute; border-radius: 50%; }
+    .section-icon { position: absolute; width: 50px; height: 50px; }
+    section::before { position: absolute; content: ''; background: #fff; }
+    .blob { position: absolute; opacity: 0.5; }
+    .accent-shape { position: absolute; transform: rotate(45deg); }
+    """
+
+    result = analyzer.analyze(css)
+
+    # Should count 5 decorative elements, not 10 total
+    assert result.position_absolute_count == 5
+
+
+def test_decorative_with_section_keyword(analyzer):
+    """Test that section-related elements are counted as decorative."""
+    css = """
+    .section-decoration { position: absolute; width: 100px; }
+    section .icon { position: absolute; height: 40px; }
+    """
+
+    result = analyzer.analyze(css)
+
+    # Both should count as decorative
+    assert result.position_absolute_count >= 2

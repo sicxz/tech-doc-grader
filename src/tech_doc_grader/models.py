@@ -107,6 +107,12 @@ class HTMLAnalysisResult(BaseModel):
     nav_links_working: int = 0
     raw_issues: list[str] = Field(default_factory=list)
 
+    # HTML Code Structure (for code quality rubric)
+    indentation_consistent: bool = False
+    nesting_proper: bool = False
+    class_naming_consistent: bool = False
+    code_organization_score: int = 0  # 0-4 scale (0=poor, 4=amazing)
+
 
 class CSSAnalysisResult(BaseModel):
     """Results from CSS analysis."""
@@ -124,6 +130,13 @@ class CSSAnalysisResult(BaseModel):
     google_fonts: list[str] = Field(default_factory=list)
     has_sticky_nav: bool = False
     raw_issues: list[str] = Field(default_factory=list)
+
+    # CSS Code Structure (for code quality rubric)
+    selectors_well_organized: bool = False
+    naming_convention_consistent: bool = False
+    styling_consistent: bool = False
+    code_efficient: bool = False  # minimal redundancy
+    css_organization_score: int = 0  # 0-4 scale (0=poor, 4=amazing)
 
 
 class ResponsiveAnalysisResult(BaseModel):

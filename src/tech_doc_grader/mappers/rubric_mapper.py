@@ -163,6 +163,12 @@ class RubricMapper:
             "site_is_live": lambda: (site_is_live, "Site accessible" if site_is_live else "Site not accessible"),
             "github_accessible": lambda: (github_accessible, "GitHub repo accessible" if github_accessible else "GitHub repo not accessible"),
             "clean_code": lambda: (True, ai.code_quality_feedback[:100] if ai.code_quality_feedback else "See AI analysis"),
+
+            # HTML Code Quality (AI-assisted)
+            "html_organization": lambda: self._evaluate_html_organization(html, ai),
+
+            # CSS Code Quality (AI-assisted)
+            "css_organization": lambda: self._evaluate_css_organization(css, ai),
         }
 
         evaluator = evaluators.get(check_name)
@@ -200,34 +206,126 @@ class RubricMapper:
         )
 
     def _check_images_alt(self, html: HTMLAnalysisResult) -> tuple[bool, str]:
-        """Check image alt text with detailed info."""
+        """Check image alt text with detailed info.
+
+        Full points if 5+ images have alt text, but note if not all have it.
+        """
         if html.images_total == 0:
             return True, "No images to check"
 
         if html.images_with_alt == html.images_total:
             return True, f"All {html.images_total} images have alt text"
 
+        # Give full points if 5+ images have alt text
+        if html.images_with_alt >= 5:
+            missing = html.images_total - html.images_with_alt
+            return True, f"{html.images_with_alt}/{html.images_total} images have alt text (ensure all images have descriptive alt text)"
+
         missing = html.images_total - html.images_with_alt
         return False, f"{missing}/{html.images_total} images missing alt text"
 
+    def _evaluate_html_organization(self, html: HTMLAnalysisResult, ai: AIAnalysisResult) -> tuple[bool, str]:
+        """Evaluate HTML code organization quality.
+
+        Based on rubric:
+        - 4 (Amazing): Well-organized, proper nesting, consistent indentation, clear naming
+        - 3 (Great): Good organization with minor issues
+        - 2 (Good): Mostly organized, slight inconsistencies
+        - 1 (Still Working): Somewhat disorganized, inconsistent nesting/naming
+        """
+        # Use AI score if available, otherwise use heuristics
+        score = html.code_organization_score
+
+        # Default to score 3 (Great) if structure checks pass
+        if score == 0:
+            good_factors = sum([
+                html.heading_hierarchy_valid,
+                html.sections_with_ids >= html.section_count if html.section_count > 0 else True,
+                html.has_main,
+                len(html.raw_issues) < 3,
+            ])
+            score = min(4, good_factors)
+
+        score_labels = {
+            4: "Excellent! Well-organized structure with proper nesting and clear naming",
+            3: "Strong foundation! Good organization with room to grow",
+            2: "Making progress! Some opportunities to improve consistency",
+            1: "Growing! Focus on organization and consistent nesting as next steps",
+            0: "Just getting started - building good structure habits will come with practice!",
+        }
+
+        # Score 3+ passes
+        passed = score >= 3
+        return passed, score_labels.get(score, "See AI analysis")
+
+    def _evaluate_css_organization(self, css: CSSAnalysisResult, ai: AIAnalysisResult) -> tuple[bool, str]:
+        """Evaluate CSS code organization quality.
+
+        Based on rubric:
+        - 4 (Amazing): Well-organized, clear selectors, consistent naming, minimal redundancy
+        - 3 (Great): Good organization with minor issues
+        - 2 (Good): Mostly organized, slight inconsistencies
+        - 1 (Still Working): Lacks clear organization, inconsistent selectors/styling
+        """
+        # Use AI score if available, otherwise use heuristics
+        score = css.css_organization_score
+
+        # Default to score 3 (Great) if CSS checks pass
+        if score == 0:
+            good_factors = sum([
+                css.uses_css_variables,
+                css.has_media_queries,
+                css.uses_flexbox,
+                len(css.raw_issues) < 3,
+            ])
+            score = min(4, good_factors)
+
+        score_labels = {
+            4: "Excellent! Well-organized CSS with clear selectors and consistent styling",
+            3: "Strong foundation! Good CSS organization with room to grow",
+            2: "Making progress! Some opportunities for naming or styling consistency",
+            1: "Growing! CSS organization is your next area to develop",
+            0: "Just getting started - CSS organization skills will develop with practice!",
+        }
+
+        # Score 3+ passes
+        passed = score >= 3
+        return passed, score_labels.get(score, "See AI analysis")
+
     def _generate_category_feedback(self, category_name: str, checks: list[Check]) -> str:
-        """Generate feedback for a category based on check results."""
+        """Generate feedback for a category based on check results.
+
+        Uses growth-mindset language that celebrates accomplishments and
+        frames areas for improvement as exciting next steps.
+        """
         passed = [c for c in checks if c.status == CheckStatus.PASS]
         failed = [c for c in checks if c.status == CheckStatus.FAIL]
         partial = [c for c in checks if c.status == CheckStatus.PARTIAL]
 
         parts = []
 
+        # Always lead with positives - celebrate wins!
         if passed:
-            parts.append(f"Strong: {', '.join(c.name for c in passed[:3])}")
+            if len(passed) == len(checks):
+                parts.append(f"Excellent work on {category_name}! All criteria met")
+            else:
+                parts.append(f"Great job on: {', '.join(c.name for c in passed[:3])}")
 
+        # Frame failures as growth opportunities, not deficiencies
         if failed:
-            parts.append(f"Needs work: {', '.join(c.name for c in failed[:3])}")
+            if len(failed) == 1:
+                parts.append(f"Next step to explore: {failed[0].name}")
+            else:
+                parts.append(f"Growth opportunities: {', '.join(c.name for c in failed[:3])}")
 
+        # Acknowledge progress on partial credit
         if partial:
-            parts.append(f"Partial credit: {', '.join(c.name for c in partial)}")
+            if len(partial) == 1:
+                parts.append(f"Good progress on {partial[0].name} - keep building!")
+            else:
+                parts.append(f"Making progress: {', '.join(c.name for c in partial)}")
 
-        return ". ".join(parts) if parts else "See individual checks."
+        return ". ".join(parts) if parts else "Keep up the good work!"
 
 
 def map_to_rubric(

@@ -66,12 +66,13 @@ class CSSAnalyzer:
             )
 
         # Check for position: absolute (decorative elements)
-        absolute_matches = self.POSITION_ABSOLUTE_PATTERN.findall(css_content)
-        result.position_absolute_count = len(absolute_matches)
+        # Count absolute positions, but try to identify truly decorative ones
+        decorative_count = self._count_decorative_elements(css_content, html_content)
+        result.position_absolute_count = decorative_count
 
         if result.position_absolute_count < 5:
             issues.append(
-                f"Found {result.position_absolute_count} elements with position: absolute, need 5+"
+                f"Found {result.position_absolute_count} decorative elements with position: absolute, need 5+"
             )
 
         # Check for sticky/fixed navigation
@@ -98,6 +99,74 @@ class CSSAnalyzer:
 
         result.raw_issues = issues
         return result
+
+    def _count_decorative_elements(self, css_content: str, html_content: str) -> int:
+        """Count truly decorative elements using position: absolute.
+
+        Decorative elements are typically:
+        - Images or icons positioned for visual decoration
+        - Divs/spans with background images or colors for visual flair
+        - Elements in sections (not in nav, header modals, etc.)
+
+        Non-decorative uses of position: absolute (excluded):
+        - Navigation elements (dropdowns, hamburger menus)
+        - Modals/overlays
+        - Tooltips
+        - Close buttons
+        """
+        # First, get all CSS rules with position: absolute
+        # Match selector { ... position: absolute ... }
+        rule_pattern = re.compile(
+            r'([^{]+)\{([^}]*position\s*:\s*absolute[^}]*)\}',
+            re.IGNORECASE | re.DOTALL
+        )
+
+        decorative_count = 0
+        nav_related_keywords = ['nav', 'menu', 'dropdown', 'modal', 'overlay', 'tooltip', 'popup', 'close', 'toggle', 'hamburger', 'sidebar']
+        decorative_keywords = ['decor', 'icon', 'shape', 'circle', 'blob', 'accent', 'ornament', 'flourish', 'graphic', 'illustration', 'art']
+
+        matches = rule_pattern.findall(css_content)
+
+        for selector, styles in matches:
+            selector_lower = selector.lower().strip()
+
+            # Skip nav-related selectors
+            is_nav_related = any(kw in selector_lower for kw in nav_related_keywords)
+            if is_nav_related:
+                continue
+
+            # Count if it appears to be decorative
+            is_likely_decorative = (
+                any(kw in selector_lower for kw in decorative_keywords) or
+                'img' in selector_lower or
+                '::before' in selector_lower or
+                '::after' in selector_lower or
+                'section' in selector_lower  # Elements positioned within sections
+            )
+
+            if is_likely_decorative:
+                decorative_count += 1
+            else:
+                # If not clearly decorative or nav-related, count it as potentially decorative
+                # but only if it has styling that suggests decoration (background, size, etc.)
+                has_decorative_styling = any(prop in styles.lower() for prop in [
+                    'background', 'width', 'height', 'border-radius', 'transform', 'opacity'
+                ])
+                if has_decorative_styling:
+                    decorative_count += 1
+
+        # Also check HTML for absolutely positioned images in sections
+        # Look for images in section elements with inline absolute positioning
+        if html_content:
+            section_img_pattern = re.compile(
+                r'<section[^>]*>.*?<img[^>]*style=["\'][^"\']*position\s*:\s*absolute[^"\']*["\'][^>]*>',
+                re.IGNORECASE | re.DOTALL
+            )
+            section_imgs = section_img_pattern.findall(html_content)
+            # Add unique section images not already counted
+            decorative_count += len(section_imgs)
+
+        return decorative_count
 
     def _extract_google_fonts(self, css_content: str, html_content: str) -> list[str]:
         """Extract Google Font family names."""

@@ -97,7 +97,27 @@ class ResponsiveAnalyzer:
                         main: null,
                         footer: null,
                         decorative_elements: [],
+                        has_hamburger_menu: false,
                     };
+
+                    // Check for hamburger menu indicators
+                    const hamburgerSelectors = [
+                        '.hamburger', '.burger', '.menu-toggle', '.nav-toggle',
+                        '.mobile-menu', '.mobile-nav', '[class*="hamburger"]',
+                        '[class*="burger"]', '[class*="menu-btn"]',
+                        'button[aria-label*="menu"]', 'button[aria-label*="Menu"]',
+                        '.fa-bars', '.menu-icon', '[class*="toggle"]'
+                    ];
+                    for (const selector of hamburgerSelectors) {
+                        const el = document.querySelector(selector);
+                        if (el) {
+                            const style = window.getComputedStyle(el);
+                            if (style.display !== 'none') {
+                                data.has_hamburger_menu = true;
+                                break;
+                            }
+                        }
+                    }
 
                     // Analyze navigation
                     const nav = document.querySelector('nav');
@@ -200,26 +220,47 @@ class ResponsiveAnalyzer:
         return False
 
     def _detect_nav_transformation(self, desktop: dict, mobile: dict) -> bool:
-        """Detect if navigation transforms from sidebar to top."""
+        """Detect if navigation transforms for mobile.
+
+        Valid transformations include:
+        - Sidebar to top/horizontal nav
+        - Sidebar to hamburger/slide-out menu
+        - Nav becoming hidden with toggle button
+        - Flex direction changes
+        """
         if not desktop.get("nav") or not mobile.get("nav"):
             return False
 
         desktop_nav = desktop["nav"]
         mobile_nav = mobile["nav"]
 
-        # Desktop nav should be on the side (left position > 0 or narrow width)
-        # Mobile nav should be at top (top position near 0, full width)
+        # Check for hamburger menu (nav hidden or transformed)
+        if mobile.get("has_hamburger_menu"):
+            return True
+
+        # Check if nav is hidden on mobile (likely hamburger menu)
+        mobile_display = mobile_nav.get("display", "")
+        if mobile_display == "none":
+            return True
 
         # Check if nav moves from side to top
         desktop_at_side = desktop_nav.get("left", 0) == 0 and desktop_nav.get("width", 0) < 400
         mobile_at_top = mobile_nav.get("top", 100) < 100
 
-        # Or check if flex direction changes
+        # Check if flex direction changes
         desktop_direction = desktop_nav.get("flexDirection", "")
         mobile_direction = mobile_nav.get("flexDirection", "")
 
         if desktop_direction != mobile_direction:
             return True
+
+        # Check if nav width significantly changes (could indicate slide-out)
+        desktop_width = desktop_nav.get("width", 0)
+        mobile_width = mobile_nav.get("width", 0)
+        if desktop_width > 0 and mobile_width > 0:
+            # If mobile nav takes full width or is significantly different
+            if mobile_width > desktop_width * 1.5 or mobile_width < desktop_width * 0.5:
+                return True
 
         return desktop_at_side and mobile_at_top
 

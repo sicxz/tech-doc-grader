@@ -64,14 +64,21 @@ class AIAnalyzer:
         html_sample = html_content[:8000] if len(html_content) > 8000 else html_content
         css_sample = css_content[:6000] if len(css_content) > 6000 else css_content
 
-        prompt = f"""Analyze this student's HTML and CSS code for a technical documentation website project.
-Focus on:
+        prompt = f"""You are an encouraging mentor reviewing a student's HTML and CSS code for a technical documentation website project.
+This is for an introductory web development course.
+
+Your feedback should be FORMATIVE and GROWTH-MINDSET oriented:
+- START with specific things they did well (celebrate wins!)
+- Frame areas for growth as opportunities, not deficiencies
+- Use language like "Great job on...", "To take this further...", "One area to explore..."
+- Focus on 1-2 specific, actionable next steps rather than a list of problems
+- Remember: every student is learning and making progress
+
+Focus your analysis on:
 1. Code organization and readability
 2. Semantic HTML usage
 3. CSS organization (comments, logical grouping, naming conventions)
-4. Potential improvements
-
-Be constructive and educational in your feedback. This is for an introductory web development course.
+4. One or two growth opportunities
 
 HTML:
 ```html
@@ -83,7 +90,7 @@ CSS:
 {css_sample}
 ```
 
-Provide a concise assessment (2-3 paragraphs) suitable for instructor feedback."""
+Provide a concise, encouraging assessment (2-3 paragraphs) that celebrates progress and guides growth."""
 
         response = self.client.messages.create(
             model="claude-sonnet-4-20250514",
@@ -102,7 +109,14 @@ Provide a concise assessment (2-3 paragraphs) suitable for instructor feedback."
             else case_study_html
         )
 
-        prompt = f"""Analyze this student's case study reflections for a web development project.
+        prompt = f"""You are an encouraging mentor reviewing a student's case study reflections for a web development project.
+
+Your feedback should be FORMATIVE and GROWTH-MINDSET oriented:
+- START by recognizing the effort they put into reflecting on their work
+- Highlight specific insights or honest moments in their reflection
+- Frame any suggestions as ways to deepen their learning
+- Use language like "I appreciate your honesty about...", "Your insight about X shows real growth...", "To deepen this reflection..."
+- Remember: reflection is a skill that improves with practice
 
 The case study should address these 5 prompts:
 1. Design Decisions: What design choices did you make and why?
@@ -111,18 +125,18 @@ The case study should address these 5 prompts:
 4. Learning Moments: What did you learn about Flexbox or CSS positioning?
 5. Future Improvements: What would you add or change with more time?
 
-Evaluate:
-- Are all 5 sections present?
-- Is there thoughtful analysis (not just surface-level responses)?
-- Does the student demonstrate understanding of their technical decisions?
-- Is there evidence of genuine reflection on the learning process?
+Look for:
+- Evidence of genuine reflection (not just surface-level responses)
+- Moments where they show self-awareness about their learning
+- Understanding of their technical decisions
+- Growth in their thinking about web development
 
 Case Study HTML:
 ```html
 {case_study_sample}
 ```
 
-Provide a brief assessment (1-2 paragraphs) with specific feedback on reflection depth."""
+Provide a brief, encouraging assessment (1-2 paragraphs) that acknowledges their reflective effort and suggests one way to go deeper."""
 
         response = self.client.messages.create(
             model="claude-sonnet-4-20250514",
@@ -168,16 +182,19 @@ Provide a brief assessment (1-2 paragraphs) with specific feedback on reflection
         else:
             findings.append(f"Only {css_results.position_absolute_count} decorative elements (need 5+)")
 
-        prompt = f"""Based on these findings from a student's technical documentation website project,
-write a brief (2-3 sentences) overall assessment that:
-- Acknowledges what they did well
-- Identifies the most important area for improvement
-- Maintains an encouraging, educational tone
+        prompt = f"""You are an encouraging mentor providing overall feedback on a student's technical documentation website project.
+
+Write a brief (2-3 sentences) FORMATIVE assessment that:
+- LEADS with genuine celebration of what they accomplished
+- Frames the main growth opportunity as an exciting next step in their journey
+- Uses an encouraging, "I believe in you" tone
+- Avoids words like "however", "but", "unfortunately", "lacking", "missing", "failed"
+- Uses language like "You've built...", "Your next challenge could be...", "I'm excited to see you explore..."
 
 Findings:
 {chr(10).join('- ' + f for f in findings)}
 
-Keep the response concise and suitable for Canvas feedback."""
+Keep the response concise, warm, and suitable for Canvas feedback that motivates continued learning."""
 
         response = self.client.messages.create(
             model="claude-sonnet-4-20250514",
@@ -192,73 +209,80 @@ Keep the response concise and suitable for Canvas feedback."""
         html_results: HTMLAnalysisResult,
         css_results: CSSAnalysisResult,
     ) -> tuple[list[str], list[str]]:
-        """Extract strengths and areas for improvement from results."""
-        strengths: list[str] = []
-        improvements: list[str] = []
+        """Extract strengths and growth opportunities from results.
 
-        # HTML strengths/improvements
+        Uses growth-mindset language that celebrates wins and frames
+        improvements as exciting next steps rather than deficiencies.
+        """
+        strengths: list[str] = []
+        growth_opportunities: list[str] = []  # Renamed from "improvements"
+
+        # HTML strengths/growth opportunities
         if html_results.has_main:
-            strengths.append("Uses semantic <main> element")
+            strengths.append("Great use of semantic <main> element!")
         else:
-            improvements.append("Add <main> element for primary content")
+            growth_opportunities.append("Try adding a <main> element - it helps screen readers and search engines understand your page structure")
 
         if html_results.has_nav:
-            strengths.append("Proper navigation structure")
+            strengths.append("Nice navigation structure with <nav>")
         else:
-            improvements.append("Add <nav> element for navigation")
+            growth_opportunities.append("Consider wrapping your navigation in a <nav> element for better semantics")
 
         if html_results.section_count >= 5:
-            strengths.append(f"Well-organized with {html_results.section_count} sections")
+            strengths.append(f"Well-organized content with {html_results.section_count} sections - excellent!")
         else:
-            improvements.append(f"Add more sections (have {html_results.section_count}, need 5+)")
+            growth_opportunities.append(f"You have {html_results.section_count} sections - adding a few more could help organize your content even better")
 
         if html_results.sections_with_ids == html_results.section_count and html_results.section_count > 0:
-            strengths.append("All sections have ID attributes for navigation")
+            strengths.append("All sections have ID attributes for navigation - smart!")
         elif html_results.section_count > 0:
-            improvements.append("Add ID attributes to all sections for navigation links")
+            growth_opportunities.append("Adding ID attributes to your sections would let your nav links jump to specific spots")
 
         if html_results.images_with_alt == html_results.images_total and html_results.images_total > 0:
-            strengths.append("All images have alt text")
+            strengths.append("All images have alt text - great accessibility practice!")
+        elif html_results.images_with_alt >= 5:
+            strengths.append(f"Good start with alt text on {html_results.images_with_alt} images")
+            growth_opportunities.append("Keep going! Adding alt text to all your images makes your site more accessible")
         elif html_results.images_total > 0:
-            missing = html_results.images_total - html_results.images_with_alt
-            improvements.append(f"Add alt text to {missing} images")
+            growth_opportunities.append(f"Your images would benefit from alt text - it's a key accessibility skill to develop")
 
         if html_results.heading_hierarchy_valid:
-            strengths.append("Proper heading hierarchy")
+            strengths.append("Clean heading hierarchy - shows good document structure thinking")
         else:
-            improvements.append("Fix heading hierarchy (don't skip levels)")
+            growth_opportunities.append("Try keeping your headings in order (h1 → h2 → h3) - it helps with accessibility and SEO")
 
-        # CSS strengths/improvements
+        # CSS strengths/growth opportunities
         if css_results.uses_flexbox:
-            strengths.append("Uses Flexbox for layout")
+            strengths.append("Flexbox layout implementation - nice work!")
         else:
-            improvements.append("Implement Flexbox for page layout")
+            growth_opportunities.append("Flexbox would be a powerful addition to your layout toolkit")
 
         if css_results.has_media_queries and css_results.has_640px_breakpoint:
-            strengths.append("Responsive design with proper breakpoint")
+            strengths.append("Responsive design with the right breakpoint - well done!")
         elif css_results.has_media_queries:
-            improvements.append("Add media query at 640px breakpoint")
+            strengths.append("You're using media queries - great start on responsive design!")
+            growth_opportunities.append("Try adding a breakpoint around 640px for optimal mobile experience")
         else:
-            improvements.append("Add media queries for responsive design")
+            growth_opportunities.append("Media queries are your next frontier - they'll make your design shine on all devices")
 
         if css_results.position_absolute_count >= 5:
-            strengths.append("Good use of positioned decorative elements")
+            strengths.append("Creative use of positioned decorative elements!")
         else:
-            improvements.append(
-                f"Add more decorative elements with position: absolute ({css_results.position_absolute_count}/5)"
+            growth_opportunities.append(
+                f"You have {css_results.position_absolute_count} positioned elements - a few more decorative touches could really make your design pop"
             )
 
         if css_results.uses_css_variables:
-            strengths.append("Uses CSS custom properties for maintainability")
+            strengths.append("CSS custom properties - that's professional-level CSS!")
         else:
-            improvements.append("Consider using CSS variables for colors/values")
+            growth_opportunities.append("CSS variables could make your code even more maintainable - something to explore!")
 
         if css_results.has_google_fonts:
-            strengths.append("Custom typography with Google Fonts")
+            strengths.append("Custom typography with Google Fonts - adds personality!")
         else:
-            improvements.append("Implement Google Fonts as designed")
+            growth_opportunities.append("Google Fonts could give your text that polished, designed feel")
 
-        return strengths, improvements
+        return strengths, growth_opportunities
 
     def _assess_designer_coder_balance(
         self,
@@ -294,17 +318,16 @@ Keep the response concise and suitable for Canvas feedback."""
         # Determine balance
         total = design_score + code_score
         if total == 0:
-            return "Needs significant improvement in both design and code foundations."
+            return "You're just getting started - that's exciting! Focus on building your foundation in both design and code, and you'll grow quickly."
 
         design_pct = design_score / total
-        code_pct = code_score / total
 
         if 0.4 <= design_pct <= 0.6:
-            return "Good balance between design thinking and technical implementation."
+            return "You're developing a great balance between design thinking and technical implementation - that's the sweet spot for web development!"
         elif design_pct > 0.6:
-            return "Strong design focus. Consider strengthening semantic HTML structure."
+            return "Your design instincts are strong! As you continue to grow, semantic HTML structure is an area where you can expand your technical toolkit."
         else:
-            return "Strong technical foundation. Consider enhancing visual design elements."
+            return "You've built a solid technical foundation! Your next growth area could be exploring more visual design techniques to complement your code skills."
 
 
 def analyze_with_ai(
